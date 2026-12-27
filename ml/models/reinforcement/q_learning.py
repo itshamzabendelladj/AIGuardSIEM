@@ -10,7 +10,6 @@ Author: AIGuard Security Team
 from __future__ import annotations
 
 import logging
-import pickle
 from pathlib import Path
 from typing import Optional
 import numpy as np
@@ -347,26 +346,26 @@ class QLearningThresholdAgent:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "wb") as f:
-            pickle.dump({
-                "q_table": self.q_table,
-                "alpha": self.alpha,
-                "gamma": self.gamma,
-                "epsilon": self.epsilon,
-                "current_threshold": self.current_threshold,
-                "reward_history": self.reward_history,
-            }, f)
+            np.savez(
+                f,
+                q_table=self.q_table,
+                alpha=self.alpha,
+                gamma=self.gamma,
+                epsilon=self.epsilon,
+                current_threshold=self.current_threshold,
+                reward_history=self.reward_history,
+            )
         logger.info(f"Agent saved to {path}")
 
     def load(self, path: str | Path) -> None:
         """Load a trained agent."""
-        with open(path, "rb") as f:
-            data = pickle.load(f)
-        self.q_table = data["q_table"]
-        self.alpha = data["alpha"]
-        self.gamma = data["gamma"]
-        self.epsilon = data["epsilon"]
-        self.current_threshold = data["current_threshold"]
-        self.reward_history = data.get("reward_history", [])
+        with np.load(path, allow_pickle=False) as data:
+            self.q_table = data["q_table"]
+            self.alpha = data["alpha"].item()
+            self.gamma = data["gamma"].item()
+            self.epsilon = data["epsilon"].item()
+            self.current_threshold = data["current_threshold"].item()
+            self.reward_history = data["reward_history"].tolist()
         logger.info(f"Agent loaded from {path}")
 
     def get_policy_summary(self) -> dict[str, object]:
